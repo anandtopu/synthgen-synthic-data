@@ -1,0 +1,6 @@
+PyYAML>=6.0
+Faker>=24.0
+click>=8.1
+rich>=13.7
+python-dateutil>=2.8
+pyarrow>=14.0

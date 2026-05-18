@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "synthetic-data"
+version = "0.1.0"
+description = "Configuration-driven synthetic data generator for Databricks ingestion and migration pipeline validation."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Data Engineering" }]
+license = { text = "MIT" }
+keywords = ["synthetic-data", "databricks", "data-engineering", "testing", "etl"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Testing",
+]
+
+dependencies = [
+    "PyYAML>=6.0",
+    "Faker>=24.0",
+    "click>=8.1",
+    "rich>=13.7",
+    "python-dateutil>=2.8",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=14.0"]
+delta = ["deltalake>=0.16"]
+pandas = ["pandas>=2.0"]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.1",
+    "ruff>=0.4",
+    "mypy>=1.8",
+]
+all = [
+    "pyarrow>=14.0",
+    "deltalake>=0.16",
+    "pandas>=2.0",
+]
+
+[project.scripts]
+synthgen = "synthetic_data.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"synthetic_data" = ["examples/*.yaml", "examples/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py39"

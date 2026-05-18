@@ -1,0 +1,61 @@
+# E-commerce example — smaller dataset showing composite + regex generators.
+
+project:
+  name: ecommerce
+  description: E-commerce synthetic dataset
+  output:
+    format: csv
+    path: ./out/ecommerce
+
+defaults:
+  rows: 500
+  locale: en_US
+  seed: 7
+
+tables:
+  - name: user
+    rows: 500
+    columns:
+      - name: user_id
+        type: integer
+        generator: sequence
+        primary_key: true
+      - name: first_name
+        type: string
+        generator: faker
+        method: first_name
+      - name: last_name
+        type: string
+        generator: faker
+        method: last_name
+      - name: display_name
+        type: string
+        generator: composite
+        template: "{first_name} {last_name}"
+      - name: zip_code
+        type: string
+        generator: regex
+        pattern: "\\d{5}"
+
+  - name: order
+    rows: 2000
+    columns:
+      - name: order_id
+        type: integer
+        generator: sequence
+        primary_key: true
+      - name: user_id
+        type: integer
+        generator: foreign_key
+        references: { table: user, column: user_id }
+      - name: order_total
+        type: decimal
+        generator: numeric_range
+        min: 5
+        max: 500
+        precision: 2
+
+relationships:
+  - parent: user
+    child: order
+    "on": { parent: user_id, child: user_id }

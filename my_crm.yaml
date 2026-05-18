@@ -1,0 +1,175 @@
+# CRM example — customer, address, sales, sales_item, product
+# Used to validate Databricks ingestion (raw -> bronze) and migration pipelines.
+
+project:
+  name: crm
+  description: CRM synthetic dataset for Databricks pipeline validation
+  output:
+    format: parquet
+    path: ./out/crm
+    partition_size: 50000
+    compression: snappy
+
+defaults:
+  rows: 1000
+  locale: en_US
+  seed: 42
+
+tables:
+  - name: customer
+    description: Master customer dimension
+    rows: 5000
+    columns:
+      - name: customer_id
+        type: integer
+        generator: sequence
+        primary_key: true
+        start: 1000001
+      - name: first_name
+        type: string
+        generator: faker
+        method: first_name
+      - name: last_name
+        type: string
+        generator: faker
+        method: last_name
+      - name: email
+        type: string
+        generator: faker
+        method: email
+        unique: true
+      - name: phone
+        type: string
+        generator: faker
+        method: phone_number
+        nullable: true
+        null_probability: 0.1
+      - name: country_code
+        type: string
+        generator: choice
+        values: [US, CA, GB, DE, FR, IN, AU, JP, BR, MX]
+        weights: [0.40, 0.10, 0.10, 0.08, 0.07, 0.10, 0.05, 0.04, 0.03, 0.03]
+      - name: signup_date
+        type: date
+        generator: date_range
+        start: "2018-01-01"
+        end: "2025-12-31"
+      - name: is_active
+        type: boolean
+        generator: boolean
+        p_true: 0.85
+      - name: source_system
+        type: string
+        generator: constant
+        value: legacy_crm
+
+  - name: product
+    description: Product catalogue
+    rows: 200
+    columns:
+      - name: product_id
+        type: integer
+        generator: sequence
+        primary_key: true
+        start: 1
+      - name: sku
+        type: string
+        generator: regex
+        pattern: "SKU-[A-Z]{3}-\\d{5}"
+        unique: true
+      - name: name
+        type: string
+        generator: faker
+        method: catch_phrase
+      - name: category
+        type: string
+        generator: choice
+        values: [Electronics, Apparel, Home, Beauty, Sports, Books]
+      - name: list_price
+        type: decimal
+        generator: numeric_range
+        min: 5.0
+        max: 1500.0
+        precision: 2
+
+  - name: sales
+    description: Sales order header
+    rows: 25000
+    columns:
+      - name: sale_id
+        type: integer
+        generator: sequence
+        primary_key: true
+        start: 1
+      - name: customer_id
+        type: integer
+        generator: foreign_key
+        references:
+          table: customer
+          column: customer_id
+      - name: sale_date
+        type: timestamp
+        generator: datetime_range
+        start: "2024-01-01T00:00:00"
+        end: "2025-12-31T23:59:59"
+      - name: status
+        type: string
+        generator: choice
+        values: [NEW, PAID, SHIPPED, DELIVERED, REFUNDED, CANCELLED]
+        weights: [0.05, 0.25, 0.20, 0.40, 0.05, 0.05]
+      - name: channel
+        type: string
+        generator: choice
+        values: [web, mobile, store, partner]
+      - name: total_amount
+        type: decimal
+        generator: numeric_range
+        min: 10.0
+        max: 9999.99
+        precision: 2
+
+  - name: sales_item
+    description: Line items per sale
+    rows: 80000
+    columns:
+      - name: item_id
+        type: integer
+        generator: sequence
+        primary_key: true
+      - name: sale_id
+        type: integer
+        generator: foreign_key
+        references:
+          table: sales
+          column: sale_id
+      - name: product_id
+        type: integer
+        generator: foreign_key
+        references:
+          table: product
+          column: product_id
+      - name: quantity
+        type: integer
+        generator: integer
+        min: 1
+        max: 10
+      - name: unit_price
+        type: decimal
+        generator: numeric_range
+        min: 5.0
+        max: 1500.0
+        precision: 2
+
+relationships:
+  - parent: customer
+    child: sales
+    type: one_to_many
+    "on": { parent: customer_id, child: customer_id }
+  - parent: sales
+    child: sales_item
+    type: one_to_many
+    "on": { parent: sale_id, child: sale_id }
+  - parent: product
+    child: sales_item
+    type: one_to_many
+    "on": { parent: product_id, child: product_id }
