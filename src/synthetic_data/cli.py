@@ -34,7 +34,7 @@ from synthetic_data.reporting import (
     write_audit_record,
 )
 from synthetic_data.utils.logger import configure_logging
-from synthetic_data.writers import build_writer
+from synthetic_data.writers import build_writer, supported_formats
 
 log = logging.getLogger("synthgen.cli")
 
@@ -74,8 +74,9 @@ def main() -> None:
               help="YAML/JSON config file describing tables, columns, relationships.")
 @click.option("-o", "--output", "output_path", default=None,
               help="Output directory (overrides project.output.path).")
-@click.option("-f", "--format", "fmt", default=None, type=click.Choice(["csv", "json", "parquet"]),
-              help="Output format (overrides project.output.format).")
+@click.option("-f", "--format", "fmt", default=None,
+              help="Output format (overrides project.output.format). "
+                   "Run `synthgen formats` to see the full list.")
 @click.option("--table", "tables", multiple=True, help="Only generate this table (repeatable).")
 @click.option("--rows", "rows_overrides", multiple=True, metavar="TABLE=N",
               help="Override rows for a table (repeatable). e.g. --rows customer=10000")
@@ -211,6 +212,13 @@ def generators(plugins) -> None:
     """List all registered generators (built-ins + plugins)."""
     _load_plugins(plugins)
     for name in list_generators():
+        click.echo(name)
+
+
+@main.command()
+def formats() -> None:
+    """List output formats supported by synthgen."""
+    for name in supported_formats():
         click.echo(name)
 
 

@@ -1,7 +1,7 @@
 # synthgen — Synthetic Data Generator for Databricks Migrations
 
 `synthgen` is a configuration-driven synthetic data generator for **Databricks ingestion and migration pipeline validation**.  
-You describe your domain (tables, columns, relationships) in YAML or JSON, and `synthgen` produces realistic, referentially-consistent test datasets in CSV, JSON, or Parquet.
+You describe your domain (tables, columns, relationships) in YAML or JSON, and `synthgen` produces realistic, referentially-consistent test datasets in every file format a data engineer is likely to need — CSV, TSV, PSV, JSON (NDJSON or array), XML, fixed-width, Parquet, ORC, Avro, Delta Lake, Feather/Arrow IPC, and Excel.
 
 It is built for data engineering teams who need to:
 
@@ -27,9 +27,12 @@ It is built for data engineering teams who need to:
 ## Install
 
 ```bash
-pip install -e ".[all]"      # full feature set (parquet, delta, pandas)
-# or minimal
-pip install -e .
+pip install -e ".[all]"      # every format (pyarrow, deltalake, fastavro, openpyxl)
+pip install -e ".[parquet]"  # parquet + orc + feather/arrow IPC
+pip install -e ".[avro]"     # avro only
+pip install -e ".[delta]"    # delta lake
+pip install -e ".[excel]"    # xlsx
+pip install -e .             # minimal — stdlib formats only (csv/tsv/psv/json/xml/fixed-width)
 ```
 
 This exposes the `synthgen` CLI.
@@ -140,6 +143,66 @@ See `examples/` for a full CRM example.
 
 ---
 
+## Supported output formats
+
+| Format | Aliases | Extension | Dependency | Notes |
+|---|---|---|---|---|
+| **CSV** | `csv` | `.csv` | stdlib | Configurable `delimiter`, `quotechar`, `quoting`. |
+| **TSV** | `tsv` | `.tsv` | stdlib | Tab-separated; ideal for Hive / BigQuery loads. |
+| **PSV** | `psv` | `.csv` | stdlib | Pipe-separated; alias for `csv` with `delimiter: \|`. |
+| **NDJSON** | `json`, `jsonl`, `ndjson` | `.json` | stdlib | One record per line — Databricks Auto Loader default. |
+| **JSON Array** | `json_array` | `.json` | stdlib | Single `[ ... ]` document; for APIs and config feeds. |
+| **XML** | `xml` | `.xml` | stdlib | Legacy / EDI / SOAP ingestion. `root_tag` + `row_tag` options. |
+| **Fixed-width** | `fixed_width`, `fixed`, `fixedwidth` | `.dat` | stdlib | Mainframe / COBOL copybook drop files. Requires column `width`. |
+| **Parquet** | `parquet` | `.parquet` | `pyarrow` | Columnar, compressed (`snappy`, `gzip`, `zstd`). |
+| **ORC** | `orc` | `.orc` | `pyarrow` | Columnar; common in Hive / Hadoop migrations. |
+| **Feather / Arrow IPC** | `feather`, `arrow`, `ipc` | `.feather` | `pyarrow` | Zero-copy interop with pandas / Polars / R. |
+| **Avro** | `avro` | `.avro` | `fastavro` | Row-based binary; Kafka / Confluent Schema Registry. Schema inferred from `column.type`. |
+| **Delta Lake** | `delta`, `deltalake` | (directory) | `deltalake` | Databricks-native Lakehouse table; supports `mode`, `partition_by`. |
+| **Excel** | `excel`, `xlsx` | `.xlsx` | `openpyxl` | Business-team fixtures. Each partition = a workbook. |
+
+Switch formats at the command line:
+
+```bash
+synthgen generate -c crm.yaml -o out --format parquet
+synthgen generate -c crm.yaml -o out --format delta
+synthgen generate -c crm.yaml -o out --format avro
+synthgen generate -c crm.yaml -o out --format xlsx
+synthgen formats   # list every format synthgen knows about
+```
+
+Format-specific tunables go under `project.output.options` (or as bare top-level keys under `project.output`):
+
+```yaml
+project:
+  output:
+    format: delta
+    path: ./out/lakehouse
+    options:
+      mode: overwrite
+      partition_by: [country_code]
+
+# fixed-width with per-column widths
+project:
+  output:
+    format: fixed_width
+    path: ./out/cobol_drop
+    options:
+      align: right
+      widths:
+        customer_id: 10
+        first_name: 30
+        last_name: 30
+
+# XML
+project:
+  output:
+    format: xml
+    options: { root_tag: customers, row_tag: customer, pretty: true }
+```
+
+---
+
 ## Built-in generators
 
 | Generator | Purpose |
@@ -188,11 +251,13 @@ The audit record is your trail for migration sign-off — attach it to your Data
 ## CLI reference
 
 ```
-synthgen init       --template <name> --out <path>          # scaffold a config
-synthgen validate   -c <config>                             # validate config schema
-synthgen list-tables -c <config>                            # show tables + generation order
-synthgen inspect    -c <config> --table <name> [--rows N]   # dry-run preview
-synthgen generate   -c <config> -o <output> [options]       # generate datasets
+synthgen init        --template <name> --out <path>          # scaffold a config
+synthgen validate    -c <config>                             # validate config schema
+synthgen list-tables -c <config>                             # show tables + generation order
+synthgen inspect     -c <config> --table <name> [--rows N]   # dry-run preview
+synthgen generators                                          # list registered generators
+synthgen formats                                             # list output formats
+synthgen generate    -c <config> -o <output> [options]       # generate datasets
 ```
 
 Common `generate` options:
@@ -201,10 +266,11 @@ Common `generate` options:
 --table NAME         (repeatable) only generate the named tables
 --rows TABLE=N       (repeatable) override row count for a table
 --seed N             override global seed
---format csv|json|parquet
+--format FORMAT      see `synthgen formats` (csv|tsv|json|json_array|xml|fixed_width|
+                     parquet|orc|feather|avro|delta|xlsx|...)
 --plugin MODULE      load custom generators
 --dry-run            generate but do not write files
---workers N          parallel table generation
+--quiet              suppress console logging
 ```
 
 ---

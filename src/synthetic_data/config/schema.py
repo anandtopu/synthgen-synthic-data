@@ -13,12 +13,20 @@ from typing import Any, Optional
 
 @dataclass
 class OutputConfig:
-    format: str = "parquet"               # csv | json | parquet
+    format: str = "parquet"               # see writers.factory for the full list
     path: str = "./out"
     partition_size: Optional[int] = None  # rows per file; None = single file per table
-    compression: Optional[str] = None     # codec for parquet (snappy, gzip, ...)
-    include_headers: bool = True          # CSV only
+    compression: Optional[str] = None     # codec for parquet/avro/orc (snappy, gzip, zstd, ...)
+    include_headers: bool = True          # CSV / TSV / Excel only
     overwrite: bool = True
+    # Format-specific tunables; consumed by the matching writer.
+    # Examples:
+    #   csv: {"delimiter": "|"}, tsv: {"quoting": "minimal"}
+    #   xml: {"root_tag": "rows", "row_tag": "row"}
+    #   fixed_width: {"widths": {"id": 10, "name": 40}, "pad": " "}
+    #   delta: {"mode": "overwrite", "partition_by": ["country_code"]}
+    #   avro: {"schema_name": "Customer", "namespace": "com.acme"}
+    options: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

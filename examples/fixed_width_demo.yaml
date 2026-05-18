@@ -1,0 +1,26 @@
+# Fixed-width demo for mainframe / COBOL copybook style ingestion.
+project:
+  name: fwdemo
+  output:
+    format: fixed_width
+    path: ./out/fwdemo
+    options:
+      align: left
+      pad: " "
+      widths:
+        customer_id: 10
+        first_name: 20
+        last_name: 20
+        signup_date: 10
+
+defaults:
+  rows: 5
+  seed: 1
+
+tables:
+  - name: customer
+    columns:
+      - { name: customer_id, type: integer, generator: sequence, primary_key: true, start: 1 }
+      - { name: first_name,  type: string,  generator: faker, method: first_name }
+      - { name: last_name,   type: string,  generator: faker, method: last_name }
+      - { name: signup_date, type: date,    generator: date_range, start: "2020-01-01", end: "2024-12-31" }

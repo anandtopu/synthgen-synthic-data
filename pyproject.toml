@@ -31,9 +31,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Pyarrow unlocks parquet, orc, and feather/arrow IPC in one install.
 parquet = ["pyarrow>=14.0"]
-delta = ["deltalake>=0.16"]
-pandas = ["pandas>=2.0"]
+orc     = ["pyarrow>=14.0"]
+feather = ["pyarrow>=14.0"]
+arrow   = ["pyarrow>=14.0"]
+# Each of the heavier formats has its own dep.
+avro    = ["fastavro>=1.9"]
+delta   = ["deltalake>=0.16", "pyarrow>=14.0"]
+excel   = ["openpyxl>=3.1"]
+pandas  = ["pandas>=2.0"]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=4.1",
@@ -43,6 +50,8 @@ dev = [
 all = [
     "pyarrow>=14.0",
     "deltalake>=0.16",
+    "fastavro>=1.9",
+    "openpyxl>=3.1",
     "pandas>=2.0",
 ]
 

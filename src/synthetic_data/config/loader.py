@@ -47,7 +47,19 @@ def _read_file(path: Path) -> dict[str, Any]:
         return yaml.safe_load(text) or {}
 
 
+_OUTPUT_KNOWN = {
+    "format", "path", "partition_size", "compression",
+    "include_headers", "overwrite", "options",
+}
+
+
 def _parse_output(d: dict[str, Any]) -> OutputConfig:
+    # Anything not in the known set spills into options — easier YAML for
+    # one-off knobs like delimiter or root_tag without nesting under options.
+    options = dict(d.get("options") or {})
+    for k, v in d.items():
+        if k not in _OUTPUT_KNOWN:
+            options[k] = v
     return OutputConfig(
         format=d.get("format", "parquet"),
         path=d.get("path", "./out"),
@@ -55,6 +67,7 @@ def _parse_output(d: dict[str, Any]) -> OutputConfig:
         compression=d.get("compression"),
         include_headers=d.get("include_headers", True),
         overwrite=d.get("overwrite", True),
+        options=options,
     )
 
 
