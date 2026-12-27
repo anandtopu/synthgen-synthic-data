@@ -319,3 +319,7 @@ pytest -q
 ## License
 
 MIT
+
+## Related projects
+
+- [Data Validation Framework](https://github.com/anandtopu/data-validation-framework): validate and reconcile data migrations
